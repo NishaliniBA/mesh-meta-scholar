@@ -1,0 +1,134 @@
+name: emergency-mesh-router
+version: "2.0.0"
+description: "Emergency Mesh-Network Router — MANET for disaster-zone communication"
+
+# MANDATORY: Environment specification
+environment:
+  class: "server.environment.MeshNetworkEnvironment"
+  module: "server.environment"
+  reset_method: "reset"
+  step_method: "step"
+  observation_method: "state"
+
+# MANDATORY: Observation space
+observation_space:
+  type: "Dict"
+  properties:
+    current_device_id:
+      type: "string"
+    current_rssi:
+      type: "number"
+    current_battery:
+      type: "number"
+    neighboring_devices:
+      type: "array"
+    gateway_distance:
+      type: "number"
+    hops_taken:
+      type: "integer"
+    time_step:
+      type: "integer"
+    task_difficulty:
+      type: "string"
+    packet_type:
+      type: "string"
+      enum: ["standard", "emergency"]
+    simulated_latency:
+      type: "number"
+
+# MANDATORY: Action space
+action_space:
+  type: "Discrete"
+  n: 12
+  description: "Target device ID for forwarding alert"
+
+# =========================================================================
+# MANDATORY: Three distinct tasks, each with its own grader
+# =========================================================================
+tasks:
+  packet_routing_efficiency:
+    name: "Packet Routing Efficiency"
+    description: "Calculate optimal hop-by-hop route for maximum throughput"
+    difficulty: 2
+    max_steps: 15
+    config:
+      hop_limit: 15
+      min_battery: 60
+    grader:
+      class: "graders.PacketRoutingGrader"
+      module: "graders"
+      config:
+        success_threshold: 0.6
+
+  dynamic_self_healing:
+    name: "Dynamic Self-Healing"
+    description: "Reroute automatically after a node failure to maintain connectivity"
+    difficulty: 3
+    max_steps: 20
+    config:
+      hop_limit: 20
+      min_battery: 40
+    grader:
+      class: "graders.SelfHealingGrader"
+      module: "graders"
+      config:
+        success_threshold: 0.5
+
+  sos_prioritization:
+    name: "Latency-Sensitive SOS Prioritization"
+    description: "Prioritize Emergency packets to meet target latency of 45 seconds"
+    difficulty: 3
+    max_steps: 20
+    config:
+      hop_limit: 20
+      min_battery: 40
+      packet_type: "emergency"
+    grader:
+      class: "graders.SOSPrioritizationGrader"
+      module: "graders"
+      config:
+        target_latency: 45.0
+        success_threshold: 0.5
+
+# =========================================================================
+# MANDATORY: Grader implementations (one per task)
+# =========================================================================
+graders:
+  packet_routing_efficiency:
+    class: "graders.PacketRoutingGrader"
+    module: "graders"
+    description: "Grades routing efficiency vs BFS-optimal path"
+    config:
+      success_threshold: 0.6
+
+  dynamic_self_healing:
+    class: "graders.SelfHealingGrader"
+    module: "graders"
+    description: "Grades rerouting success after mid-episode node failure"
+    config:
+      success_threshold: 0.5
+
+  sos_prioritization:
+    class: "graders.SOSPrioritizationGrader"
+    module: "graders"
+    description: "Grades emergency-packet delivery within latency target"
+    config:
+      target_latency: 45.0
+      success_threshold: 0.5
+
+# Metadata
+metadata:
+  author: "OpenEnv Team"
+  license: "MIT"
+  tags:
+    - "rl"
+    - "mesh-network"
+    - "disaster-response"
+    - "manet"
+  keywords:
+    - emergency
+    - routing
+    - mesh-network
+    - self-healing
+    - latency
+    - prioritization
